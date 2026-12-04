@@ -1,0 +1,94 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: 210 40% 98%;
+    --foreground: 215 55% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 55% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 55% 15%;
+    --primary: 211 100% 32%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 208 65% 94%;
+    --secondary-foreground: 211 80% 25%;
+    --muted: 210 30% 94%;
+    --muted-foreground: 215 22% 38%;
+    --accent: 196 82% 92%;
+    --accent-foreground: 211 80% 24%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 211 28% 86%;
+    --input: 211 28% 78%;
+    --ring: 211 100% 32%;
+    --radius: 1rem;
+    --chart-1: 211 100% 32%;
+    --chart-2: 194 96% 36%;
+    --chart-3: 223 67% 49%;
+    --chart-4: 174 73% 32%;
+    --chart-5: 34 88% 48%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 215 55% 15%;
+    --sidebar-primary: 211 100% 32%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 208 65% 94%;
+    --sidebar-accent-foreground: 211 80% 25%;
+    --sidebar-border: 211 28% 86%;
+    --sidebar-ring: 211 100% 32%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
+  }
+}
+
+@layer components {
+  .soft-grid {
+    background-image:
+      linear-gradient(hsl(var(--primary) / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--primary) / 0.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .hero-glow {
+    background:
+      radial-gradient(circle at 85% 20%, hsl(196 90% 65% / 0.3), transparent 28%),
+      radial-gradient(circle at 5% 90%, hsl(223 85% 65% / 0.2), transparent 30%),
+      hsl(var(--primary));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
