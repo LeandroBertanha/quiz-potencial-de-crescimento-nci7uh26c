@@ -11,11 +11,10 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  LabelList,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -374,16 +373,16 @@ export default function Presenter() {
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">
                   {totalResponses === 0
-                    ? 'Ainda não há respostas. As barras serão exibidas assim que uma avaliação chegar.'
-                    : `${totalResponses} avaliações recebidas; as barras mostram a média em cada indicador.`}
+                    ? 'Ainda não há respostas. As linhas serão exibidas assim que uma avaliação chegar.'
+                    : `${totalResponses} avaliações recebidas; as linhas mostram a média em cada indicador.`}
                 </p>
                 <div
                   className="mt-6 h-[26rem] w-full"
                   role="img"
-                  aria-label="Gráfico de barras com a média de cada indicador por empresa"
+                  aria-label="Gráfico de linha com a média de cada indicador por empresa"
                 >
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
+                    <LineChart
                       data={chartData}
                       margin={{ top: 16, right: 8, left: -12, bottom: 56 }}
                     >
@@ -409,7 +408,7 @@ export default function Presenter() {
                         tickLine={false}
                       />
                       <Tooltip
-                        cursor={{ fill: 'hsl(var(--muted) / 0.6)' }}
+                        cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
                         contentStyle={{ borderRadius: '12px', borderColor: 'hsl(var(--border))' }}
                         formatter={(value) => [`${formatScore(Number(value))} / 20`, 'Média']}
                       />
@@ -419,15 +418,17 @@ export default function Presenter() {
                         wrapperStyle={{ paddingBottom: 20 }}
                       />
                       {COMPANIES.map((company) => (
-                        <Bar
+                        <Line
                           key={company}
+                          type="monotone"
                           dataKey={company}
-                          fill={COMPANY_COLORS[company]}
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={28}
+                          stroke={COMPANY_COLORS[company]}
+                          strokeWidth={2.5}
+                          dot={{ r: 3, strokeWidth: 2 }}
+                          activeDot={{ r: 5 }}
                         />
                       ))}
-                    </BarChart>
+                    </LineChart>
                   </ResponsiveContainer>
                 </div>
               </CardContent>
