@@ -23,6 +23,7 @@ import {
 } from 'recharts'
 
 import { AutlogLogo } from '@/components/AutlogLogo'
+import { PresenterLogoutButton } from '@/components/PresenterLogoutButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -231,6 +232,7 @@ export default function Presenter() {
               </strong>
             </div>
           </div>
+          <PresenterLogoutButton />
         </div>
       </section>
 
