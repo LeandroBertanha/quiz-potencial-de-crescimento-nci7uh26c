@@ -177,7 +177,13 @@ export default function Presenter() {
       : scoredCompanies.reduce((lowest, company) =>
           company.totalAverage < lowest.totalAverage ? company : lowest,
         )
-  const totalParticipants = responses.length
+  const totalResponses = responses.length
+  // Um participante avalia as quatro empresas: contamos pessoas distintas pelo nome.
+  const totalParticipants = new Set(
+    responses.map((response) =>
+      (response.participant_name ?? response.id).trim().toLocaleLowerCase('pt-BR'),
+    ),
+  ).size
 
   const chartData = INDICATORS.map((indicator) => ({
     indicator: indicator.shortLabel,
@@ -367,9 +373,9 @@ export default function Presenter() {
                   <p className="text-sm text-muted-foreground">Escala de 0 a 20 pontos</p>
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">
-                  {totalParticipants === 0
+                  {totalResponses === 0
                     ? 'Ainda não há respostas. As barras serão exibidas assim que uma avaliação chegar.'
-                    : `${totalParticipants} avaliações recebidas; as barras mostram a média em cada indicador.`}
+                    : `${totalResponses} avaliações recebidas; as barras mostram a média em cada indicador.`}
                 </p>
                 <div
                   className="mt-6 h-[26rem] w-full"
@@ -441,7 +447,7 @@ export default function Presenter() {
                   </h2>
                 </div>
                 <span className="rounded-full bg-secondary px-4 py-2 text-sm font-bold text-secondary-foreground">
-                  {totalParticipants} {totalParticipants === 1 ? 'resposta' : 'respostas'}
+                  {totalResponses} {totalResponses === 1 ? 'resposta' : 'respostas'}
                 </span>
               </div>
 

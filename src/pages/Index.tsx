@@ -1,21 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  Check,
-  CheckCircle2,
-  Loader2,
-  Send,
-  Sparkles,
-  Target,
-} from 'lucide-react'
+import { ArrowRight, Building2, Check, Sparkles } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { AutlogLogo } from '@/components/AutlogLogo'
+import { CompanyProgress } from '@/components/quiz/CompanyProgress'
+import { CompanyQuizForm } from '@/components/quiz/CompanyQuizForm'
+import { FinalConfirmation } from '@/components/quiz/FinalConfirmation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -28,15 +21,16 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Slider } from '@/components/ui/slider'
+import { COMPANIES, type Company, type ScoreValues } from '@/lib/quiz'
 import {
-  calculateTotal,
-  COMPANIES,
-  DEFAULT_SCORES,
-  INDICATORS,
-  type Company,
-  type ScoreValues,
-} from '@/lib/quiz'
+  clearQuizSession,
+  getQuizStepForSession,
+  isQuizComplete,
+  loadQuizSession,
+  saveQuizSession,
+  type QuizSession,
+  type QuizSessionStep,
+} from '@/lib/quiz-session'
 import { cn } from '@/lib/utils'
 import { createQuizResponse } from '@/services/quiz-responses'
 
@@ -46,13 +40,12 @@ const participantSchema = z.object({
     .trim()
     .min(2, 'Informe seu nome com pelo menos 2 caracteres')
     .max(80, 'Informe um nome com até 80 caracteres'),
-  company: z.enum(COMPANIES, { error: 'Escolha a empresa que você vai avaliar' }),
+  company: z.enum(COMPANIES, { error: 'Escolha a primeira empresa que você vai avaliar' }),
 })
 
 type ParticipantValues = z.infer<typeof participantSchema>
-type Step = 'welcome' | 'quiz' | 'confirmation'
 
-const COMPANY_DETAILS: Record<Company, string> = {
+const COMPANY_DETAILS_LABEL: Record<Company, string> = {
   Mundial: 'Avaliar a empresa Mundial',
   Zenatur: 'Avaliar a empresa Zenatur',
   PierServ: 'Avaliar a empresa PierServ',
@@ -60,14 +53,15 @@ const COMPANY_DETAILS: Record<Company, string> = {
 }
 
 export default function Index() {
-  const [step, setStep] = useState<Step>('welcome')
-  const [participant, setParticipant] = useState<ParticipantValues | null>(null)
-  const [scores, setScores] = useState<ScoreValues>(DEFAULT_SCORES)
-  const [submittedScores, setSubmittedScores] = useState<ScoreValues | null>(null)
+  const [initialSession] = useState<QuizSession | null>(() => loadQuizSession())
+  const [step, setStep] = useState<QuizSessionStep | 'quiz'>(() =>
+    getQuizStepForSession(initialSession),
+  )
+  const [session, setSession] = useState<QuizSession | null>(initialSession)
+  const [currentCompany, setCurrentCompany] = useState<Company | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const stepHeadingRef = useRef<HTMLHeadingElement>(null)
-  const headingId = useId()
 
   const form = useForm<ParticipantValues>({
     resolver: zodResolver(participantSchema),
@@ -85,31 +79,50 @@ export default function Index() {
   useEffect(() => {
     if (step === 'welcome') return
     stepHeadingRef.current?.focus({ preventScroll: true })
-  }, [step])
+  }, [step, currentCompany])
 
   function startQuiz(values: ParticipantValues) {
-    setParticipant({ ...values, participantName: values.participantName.trim() })
+    const nextSession: QuizSession = {
+      participantName: values.participantName.trim(),
+      results: {},
+    }
+    saveQuizSession(nextSession)
+    setSession(nextSession)
+    setCurrentCompany(values.company)
+    setSubmitError('')
     setStep('quiz')
   }
 
-  function changeScore(key: keyof ScoreValues, value: number[]) {
-    setScores((current) => ({ ...current, [key]: value[0] ?? 0 }))
+  function chooseCompany(company: Company) {
+    if (!session || session.results[company]) return
+    setCurrentCompany(company)
+    setSubmitError('')
+    setStep('quiz')
   }
 
-  async function submitQuiz(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!participant || isSubmitting) return
+  async function submitCompany(scores: ScoreValues) {
+    if (!session || !currentCompany || isSubmitting) return
+    if (session.results[currentCompany]) {
+      setStep('pick')
+      return
+    }
 
     setSubmitError('')
     setIsSubmitting(true)
     try {
       await createQuizResponse({
-        participantName: participant.participantName,
-        company: participant.company,
+        participantName: session.participantName,
+        company: currentCompany,
         scores,
       })
-      setSubmittedScores({ ...scores })
-      setStep('confirmation')
+      const nextSession: QuizSession = {
+        participantName: session.participantName,
+        results: { ...session.results, [currentCompany]: scores },
+      }
+      saveQuizSession(nextSession)
+      setSession(nextSession)
+      setCurrentCompany(null)
+      setStep(isQuizComplete(nextSession.results) ? 'confirmation' : 'pick')
     } catch {
       setSubmitError(
         'Não foi possível enviar sua avaliação. Confira sua conexão e tente novamente.',
@@ -121,13 +134,15 @@ export default function Index() {
   }
 
   function restartQuiz() {
+    clearQuizSession()
     form.reset({ participantName: '', company: undefined })
-    setParticipant(null)
-    setScores(DEFAULT_SCORES)
-    setSubmittedScores(null)
+    setSession(null)
+    setCurrentCompany(null)
     setSubmitError('')
     setStep('welcome')
   }
+
+  const evaluatedCount = session ? Object.keys(session.results).length : 0
 
   return (
     <div className="soft-grid relative isolate overflow-hidden">
@@ -162,8 +177,8 @@ export default function Index() {
                   pontos cada
                 </div>
                 <div>
-                  <strong className="block text-2xl text-white">2 min</strong>
-                  para responder
+                  <strong className="block text-2xl text-white">4</strong>
+                  empresas
                 </div>
               </div>
             </section>
@@ -177,8 +192,8 @@ export default function Index() {
                   Conte-nos quem vai avaliar
                 </h2>
                 <p className="mt-3 text-muted-foreground">
-                  Você avaliará uma empresa. Campos com <span aria-hidden="true">*</span> são
-                  obrigatórios.
+                  Você avaliará todas as quatro empresas, uma por vez. Campos com{' '}
+                  <span aria-hidden="true">*</span> são obrigatórios.
                 </p>
 
                 <Form {...form}>
@@ -218,7 +233,7 @@ export default function Index() {
                         <FormItem>
                           <fieldset>
                             <legend className="mb-3 text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                              Empresa que você vai avaliar <span aria-hidden="true">*</span>
+                              Primeira empresa a avaliar <span aria-hidden="true">*</span>
                             </legend>
                             <FormControl>
                               <RadioGroup
@@ -242,7 +257,7 @@ export default function Index() {
                                     <RadioGroupItem
                                       id={`company-${company}`}
                                       value={company}
-                                      aria-label={COMPANY_DETAILS[company]}
+                                      aria-label={COMPANY_DETAILS_LABEL[company]}
                                     />
                                     <Building2 className="size-5 text-primary" aria-hidden="true" />
                                     {company}
@@ -277,210 +292,45 @@ export default function Index() {
           </div>
         )}
 
-        {step === 'quiz' && participant && (
-          <section className="mx-auto max-w-4xl">
-            <div className="mb-7 flex flex-col gap-5 rounded-[1.75rem] bg-primary p-6 text-primary-foreground shadow-elevation sm:flex-row sm:items-end sm:justify-between sm:p-8">
-              <div>
-                <p className="text-sm font-bold uppercase tracking-[0.18em] text-white/75">
-                  Sua avaliação
-                </p>
-                <h1
-                  ref={stepHeadingRef}
-                  tabIndex={-1}
-                  className="mt-2 font-display text-3xl font-extrabold tracking-tight focus:outline-none sm:text-4xl"
-                >
-                  {participant.company}
-                </h1>
-                <p className="mt-2 text-white/85">
-                  Olá, {participant.participantName}. Ajuste cada nota de 0 a 20.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/20 bg-white/10 px-5 py-3 backdrop-blur">
-                <span className="block text-xs font-bold uppercase tracking-[0.15em] text-white/75">
-                  Total atual
-                </span>
-                <strong className="text-3xl">{calculateTotal(scores)}</strong>
-                <span className="ml-1 text-white/75">/ 100</span>
-              </div>
-            </div>
-
-            <form noValidate onSubmit={submitQuiz} aria-labelledby={headingId}>
-              <h2 id={headingId} className="sr-only">
-                Notas dos cinco indicadores
-              </h2>
-              <ol role="list" className="space-y-4">
-                {INDICATORS.map((indicator, index) => {
-                  const value = scores[indicator.key]
-                  return (
-                    <li key={indicator.key}>
-                      <Card className="rounded-2xl border-border/80 bg-card shadow-subtle transition-transform duration-200 motion-safe:hover:-translate-y-0.5">
-                        <CardContent className="p-5 sm:p-6">
-                          <div className="flex items-start gap-4">
-                            <span
-                              className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary text-sm font-extrabold text-primary"
-                              aria-hidden="true"
-                            >
-                              {index + 1}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                <div>
-                                  <label
-                                    htmlFor={`score-${indicator.key}`}
-                                    className="text-base font-extrabold text-foreground sm:text-lg"
-                                  >
-                                    {indicator.label}
-                                  </label>
-                                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                                    {indicator.description}
-                                  </p>
-                                </div>
-                                <output
-                                  htmlFor={`score-${indicator.key}`}
-                                  className="flex w-fit shrink-0 items-baseline rounded-xl bg-primary px-3 py-2 font-extrabold text-primary-foreground"
-                                  aria-live="polite"
-                                >
-                                  <span className="text-2xl">{value}</span>
-                                  <span className="ml-1 text-xs text-white/80">/ 20</span>
-                                </output>
-                              </div>
-                              <Slider
-                                id={`score-${indicator.key}`}
-                                name={indicator.key}
-                                min={0}
-                                max={20}
-                                step={1}
-                                value={[value]}
-                                onValueChange={(nextValue) => changeScore(indicator.key, nextValue)}
-                                aria-label={`${indicator.label}: ${value} de 20`}
-                                className="mt-7 py-2"
-                              />
-                              <div
-                                className="mt-1 flex justify-between text-xs font-semibold text-muted-foreground"
-                                aria-hidden="true"
-                              >
-                                <span>0 · precisa evoluir</span>
-                                <span>20 · excelente</span>
-                              </div>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </li>
-                  )
-                })}
-              </ol>
-
-              {submitError && (
-                <p
-                  role="alert"
-                  className="mt-5 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-semibold text-destructive"
-                >
-                  {submitError}
-                </p>
-              )}
-
-              <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="min-h-11 rounded-xl"
-                  onClick={() => setStep('welcome')}
-                >
-                  <ArrowLeft aria-hidden="true" />
-                  Voltar e ajustar dados
-                </Button>
-                <Button
-                  type="submit"
-                  size="lg"
-                  aria-disabled={isSubmitting}
-                  className="min-h-12 rounded-xl px-7 text-base font-bold"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="animate-spin" aria-hidden="true" />
-                      Enviando avaliação…
-                    </>
-                  ) : (
-                    <>
-                      <Send aria-hidden="true" />
-                      Enviar avaliação
-                    </>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </section>
+        {step === 'pick' && session && (
+          <CompanyProgress
+            participantName={session.participantName}
+            results={session.results}
+            onSelect={chooseCompany}
+            headingRef={stepHeadingRef}
+          />
         )}
 
-        {step === 'confirmation' && participant && submittedScores && (
-          <section className="mx-auto max-w-3xl">
-            <Card className="overflow-hidden rounded-[2rem] border-border/80 bg-card shadow-elevation">
-              <div className="hero-glow px-6 py-10 text-center text-primary-foreground sm:px-10 sm:py-12">
-                <span className="mx-auto grid size-16 place-items-center rounded-full border border-white/25 bg-white/15">
-                  <CheckCircle2 className="size-9" aria-hidden="true" />
-                </span>
-                <p className="mt-5 text-sm font-bold uppercase tracking-[0.18em] text-white/75">
-                  Resposta registrada
-                </p>
-                <h1
-                  ref={stepHeadingRef}
-                  tabIndex={-1}
-                  className="mt-2 font-display text-3xl font-extrabold tracking-tight focus:outline-none sm:text-4xl"
-                >
-                  Obrigado, {participant.participantName}!
-                </h1>
-                <p className="mx-auto mt-3 max-w-xl text-white/85">
-                  Sua avaliação da {participant.company} já foi enviada e entrou no painel ao vivo.
-                </p>
-              </div>
+        {step === 'quiz' && session && currentCompany && (
+          <CompanyQuizForm
+            key={currentCompany}
+            participantName={session.participantName}
+            company={currentCompany}
+            evaluatedCount={evaluatedCount}
+            isSubmitting={isSubmitting}
+            submitError={submitError}
+            backLabel={evaluatedCount > 0 ? 'Voltar às empresas' : 'Voltar e ajustar dados'}
+            onSubmit={submitCompany}
+            onBack={() => {
+              setSubmitError('')
+              if (evaluatedCount > 0) {
+                setCurrentCompany(null)
+                setStep('pick')
+              } else {
+                restartQuiz()
+              }
+            }}
+            headingRef={stepHeadingRef}
+          />
+        )}
 
-              <CardContent className="p-6 sm:p-9">
-                <div className="flex items-center justify-between rounded-2xl bg-secondary p-5">
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground">Pontuação total</p>
-                    <p className="mt-1 font-display text-2xl font-extrabold text-primary">
-                      {participant.company}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <strong className="font-display text-4xl text-primary">
-                      {calculateTotal(submittedScores)}
-                    </strong>
-                    <span className="text-muted-foreground"> / 100</span>
-                  </div>
-                </div>
-
-                <h2 className="mt-8 font-display text-xl font-extrabold">Resumo das suas notas</h2>
-                <ul role="list" className="mt-4 divide-y rounded-2xl border bg-background px-5">
-                  {INDICATORS.map((indicator) => (
-                    <li
-                      key={indicator.key}
-                      className="flex items-center justify-between gap-4 py-4"
-                    >
-                      <span className="text-sm font-semibold sm:text-base">{indicator.label}</span>
-                      <span className="shrink-0 rounded-lg bg-secondary px-3 py-1.5 font-extrabold text-primary">
-                        {submittedScores[indicator.key]} / 20
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    className="min-h-12 rounded-xl"
-                    onClick={restartQuiz}
-                  >
-                    <Target aria-hidden="true" />
-                    Fazer uma nova avaliação
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </section>
+        {step === 'confirmation' && session && isQuizComplete(session.results) && (
+          <FinalConfirmation
+            participantName={session.participantName}
+            results={session.results}
+            onRestart={restartQuiz}
+            headingRef={stepHeadingRef}
+          />
         )}
       </div>
     </div>
