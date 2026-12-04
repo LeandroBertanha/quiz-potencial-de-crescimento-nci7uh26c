@@ -39,11 +39,11 @@ export type IndicatorKey = (typeof INDICATORS)[number]['key']
 export type ScoreValues = Record<IndicatorKey, number>
 
 export const DEFAULT_SCORES: ScoreValues = {
-  satisfaction: 10,
-  planning: 10,
-  reputation: 10,
-  expansion: 10,
-  market_transformation: 10,
+  satisfaction: 0,
+  planning: 0,
+  reputation: 0,
+  expansion: 0,
+  market_transformation: 0,
 }
 
 export function isCompany(value: string): value is Company {
