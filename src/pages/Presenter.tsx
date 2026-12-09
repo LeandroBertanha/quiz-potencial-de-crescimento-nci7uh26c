@@ -72,7 +72,7 @@ function PresenterSkeleton() {
   )
 }
 
-function RelevanceMatrixCard({ summaries }: { summaries: ReturnType<typeof summarizeResponses> }) {
+function GrowthPotentialCard({ summaries }: { summaries: ReturnType<typeof summarizeResponses> }) {
   const ranked = rankSummaries(summaries)
   const leaders = ranked.filter(
     (summary) =>
@@ -87,7 +87,7 @@ function RelevanceMatrixCard({ summaries }: { summaries: ReturnType<typeof summa
           <Trophy aria-hidden="true" />
         </span>
         <p className="mt-5 text-sm font-extrabold uppercase tracking-[0.15em] text-primary">
-          Matriz de Relevância
+          Potencial de Crescimento
         </p>
         {hasLeader ? (
           <>
@@ -161,7 +161,7 @@ export default function Presenter() {
   }, [])
 
   useEffect(() => {
-    document.title = 'Painel ao vivo | Quiz Matriz de Relevância'
+    document.title = 'Painel ao vivo | Matriz de Relevância'
     void loadResponses()
   }, [loadResponses])
 
@@ -308,7 +308,7 @@ export default function Presenter() {
                 </p>
                 {!hasScored && (
                   <p role="status" className="mt-2 text-sm font-semibold text-amber-700">
-                    Nenhum quiz concluído no período selecionado
+                    Nenhuma avaliação concluída no período selecionado
                   </p>
                 )}
               </CardContent>
@@ -369,7 +369,7 @@ export default function Presenter() {
                 </CardContent>
               </Card>
 
-              <RelevanceMatrixCard summaries={summaries} />
+              <GrowthPotentialCard summaries={summaries} />
             </div>
 
             {!hasScored ? (
@@ -425,19 +425,22 @@ export default function Presenter() {
 
                   <ol role="list" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     {ranked.map((entry) => {
-                      const { summary, position, positionTieCount } = entry
+                      const { summary, position, positionTieCount, isTieStart } = entry
                       const isTop = position === 1 && summary.count > 0
                       // Última(s) colocada(s): mesmo valor da pior pontuação com respostas.
-                      const showLastBadge =
+                      const isInLastGroup =
                         lastPlace !== null &&
                         lastPlace.companies.includes(summary.company) &&
                         !isTop
+                      // O rótulo "Maior risco de perda" aparece uma única vez, na
+                      // primeira empresa do grupo de empatadas na última colocação.
+                      const showLastBadge = isInLastGroup && isTieStart
                       return (
-                        <li key={summary.company}>
+                        <li key={summary.company} className={cn(isInLastGroup && 'relative')}>
                           <Card
                             className={cn(
                               'h-full rounded-3xl border-border/80 bg-card shadow-subtle',
-                              showLastBadge && 'border-red-300 bg-red-50',
+                              isInLastGroup && 'border-red-300 bg-red-50',
                             )}
                           >
                             <CardContent className="p-6">
@@ -480,6 +483,11 @@ export default function Presenter() {
                                 {summary.count}{' '}
                                 {summary.count === 1 ? 'participante' : 'participantes'}
                               </p>
+                              {isInLastGroup && !showLastBadge && (
+                                <p className="sr-only">
+                                  Empatada em {position}º lugar: maior risco de perda.
+                                </p>
+                              )}
                             </CardContent>
                           </Card>
                         </li>
@@ -575,7 +583,8 @@ export default function Presenter() {
                   Detalhamento das médias
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Os mesmos valores do gráfico em formato de tabela.
+                  Os mesmos valores do gráfico em formato de tabela, ordenados da maior para a menor
+                  média total.
                 </p>
                 <div className="mt-5 overflow-x-auto rounded-2xl border">
                   <table className="w-full min-w-[46rem] border-collapse text-sm">
@@ -602,7 +611,7 @@ export default function Presenter() {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {summaries.map((summary) => (
+                      {rankSummaries(summaries).map((summary) => (
                         <tr
                           key={summary.company}
                           className={cn(
@@ -630,8 +639,10 @@ export default function Presenter() {
           </div>
         )}
         <p role="status" className="sr-only">
-          {copied ? 'Link do quiz copiado.' : ''}{' '}
-          {!isLoading && !error && !hasScored ? 'Nenhum quiz concluído no período selecionado' : ''}
+          {copied ? 'Link copiado.' : ''}{' '}
+          {!isLoading && !error && !hasScored
+            ? 'Nenhuma avaliação concluída no período selecionado'
+            : ''}
         </p>
         <p role="status" className="sr-only"></p>
       </div>

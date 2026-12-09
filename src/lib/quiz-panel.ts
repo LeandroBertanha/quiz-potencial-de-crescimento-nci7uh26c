@@ -55,20 +55,26 @@ function isTied(a: number, b: number): boolean {
  * Agrupa o ranking por pontuação: empresas com a mesma média total recebem a
  * mesma colocação (1º, 1º, 3º…) e o mesmo destaque.
  */
-export function rankedWithTies(summaries: CompanySummary[]): {
+export interface RankedEntry {
   summary: CompanySummary
   position: number
   positionTieCount: number
-}[] {
+  /** Primeira linha do grupo de empatadas nesta colocação. */
+  isTieStart: boolean
+}
+
+export function rankedWithTies(summaries: CompanySummary[]): RankedEntry[] {
   const ranked = rankSummaries(summaries)
-  const output: { summary: CompanySummary; position: number; positionTieCount: number }[] = []
+  const output: RankedEntry[] = []
   let position = 0
 
   for (let index = 0; index < ranked.length; index += 1) {
-    if (index === 0 || !isTied(ranked[index].totalAverage, ranked[index - 1].totalAverage)) {
+    const isTieStart =
+      index === 0 || !isTied(ranked[index].totalAverage, ranked[index - 1].totalAverage)
+    if (isTieStart) {
       position = index + 1
     }
-    output.push({ summary: ranked[index], position, positionTieCount: 0 })
+    output.push({ summary: ranked[index], position, positionTieCount: 0, isTieStart })
   }
 
   // Conta quantas empresas compartilham cada colocação.

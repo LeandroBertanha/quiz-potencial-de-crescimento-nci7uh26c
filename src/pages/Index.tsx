@@ -73,7 +73,7 @@ export default function Index() {
   })
 
   useEffect(() => {
-    document.title = 'Responder | Quiz Matriz de Relevância'
+    document.title = 'Responder | Matriz de Relevância'
   }, [])
 
   useEffect(() => {
@@ -157,10 +157,10 @@ export default function Index() {
               <div className="mt-16 max-w-xl sm:mt-24">
                 <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm font-bold backdrop-blur">
                   <Sparkles className="size-4" aria-hidden="true" />
-                  Quiz interativo
+                  Avaliação interativa
                 </div>
                 <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-                  Quiz Matriz de Relevância
+                  Matriz de Relevância
                 </h1>
                 <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/90">
                   Sua percepção ajuda a identificar oportunidades e construir o próximo passo de

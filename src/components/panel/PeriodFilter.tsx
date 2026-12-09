@@ -177,13 +177,15 @@ export function PeriodFilter({ value, onChange }: PeriodFilterProps) {
   )
 }
 
-/** Card de mensagem quando o período não tem quizzes concluídos. */
+/** Card de mensagem quando o período não tem avaliações concluídas. */
 export function EmptyPeriodMessage() {
   return (
     <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
       <CardContent className="flex min-h-48 flex-col items-center justify-center p-8 text-center">
         <CalendarDays className="size-10 text-muted-foreground" aria-hidden="true" />
-        <p className="mt-4 text-lg font-extrabold">Nenhum quiz concluído no período selecionado</p>
+        <p className="mt-4 text-lg font-extrabold">
+          Nenhuma avaliação concluída no período selecionado
+        </p>
         <p className="mt-2 text-sm text-muted-foreground">
           Os resultados aparecem em tempo real assim que um participante concluir as quatro
           empresas.

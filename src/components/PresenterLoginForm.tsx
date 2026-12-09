@@ -40,7 +40,7 @@ export function PresenterLoginForm() {
             Entrar no painel ao vivo
           </h1>
           <p className="mt-2 text-center text-sm text-muted-foreground">
-            Acesso restrito ao apresentador. Participantes respondem o quiz sem login.
+            Acesso restrito ao apresentador. Participantes respondem sem login.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">

@@ -37,7 +37,7 @@ export default function Layout() {
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <NavLink
             to="/"
-            aria-label="Ir para o início do quiz"
+            aria-label="Ir para o início"
             className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <AutlogLogo compact />
@@ -59,7 +59,7 @@ export default function Layout() {
 
       <footer className="border-t bg-card">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>Autlog · Quiz Matriz de Relevância</p>
+          <p>Autlog · Matriz de Relevância</p>
           <p>Da estratégia à entrega.</p>
         </div>
       </footer>

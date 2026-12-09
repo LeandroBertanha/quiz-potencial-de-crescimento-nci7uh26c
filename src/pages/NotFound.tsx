@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 
 export default function NotFound() {
   useEffect(() => {
-    document.title = 'Página não encontrada | Quiz Matriz de Relevância'
+    document.title = 'Página não encontrada | Matriz de Relevância'
   }, [])
 
   return (
@@ -16,12 +16,12 @@ export default function NotFound() {
         Esta página não existe
       </h1>
       <p className="mt-4 text-muted-foreground">
-        O endereço pode ter mudado. Volte ao quiz para continuar.
+        O endereço pode ter mudado. Volte à avaliação para continuar.
       </p>
       <Button asChild className="mt-8 min-h-11 rounded-full px-6">
         <Link to="/">
           <ArrowLeft aria-hidden="true" />
-          Voltar ao quiz
+          Voltar à avaliação
         </Link>
       </Button>
     </section>
