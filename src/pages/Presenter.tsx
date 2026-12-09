@@ -14,7 +14,9 @@ import {
 import QRCode from 'qrcode'
 import { AutlogLogo } from '@/components/AutlogLogo'
 import { CompanyAverageBars } from '@/components/panel/CompanyAverageBars'
+import { ParticipantsCountCard } from '@/components/panel/ParticipantsCountCard'
 import { EmptyPeriodMessage, PeriodFilter, type PeriodValue } from '@/components/panel/PeriodFilter'
+import { ResponsesDetailTable } from '@/components/panel/ResponsesDetailTable'
 import { PresenterLogoutButton } from '@/components/PresenterLogoutButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -335,7 +337,10 @@ export default function Presenter() {
                 </CardContent>
               </Card>
 
-              <GrowthPotentialCard summaries={summaries} />
+              <div className="flex flex-col gap-5">
+                <GrowthPotentialCard summaries={summaries} />
+                <ParticipantsCountCard count={totalParticipants} />
+              </div>
             </div>
 
             {!hasScored ? (
@@ -495,6 +500,35 @@ export default function Presenter() {
                       </li>
                     ))}
                   </ol>
+                </CardContent>
+              </Card>
+            </section>
+
+            <section aria-labelledby="detalhe-respostas-title" className="space-y-4">
+              <div>
+                <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
+                  Respostas individuais
+                </p>
+                <h2
+                  id="detalhe-respostas-title"
+                  className="mt-1 font-display text-2xl font-extrabold tracking-tight"
+                >
+                  Detalhamento da pesquisa
+                </h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Notas de cada participante por empresa no período selecionado, das mais recentes
+                  para as mais antigas.
+                </p>
+              </div>
+              <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
+                <CardContent className="p-2 sm:p-4">
+                  {periodResponses.length > 0 ? (
+                    <ResponsesDetailTable responses={periodResponses} />
+                  ) : (
+                    <p className="p-4 text-sm text-muted-foreground">
+                      Nenhuma resposta registrada no período selecionado.
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </section>
