@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Frown,
   Loader2,
+  Medal,
   RefreshCw,
   Trophy,
   Users,
@@ -425,16 +426,15 @@ export default function Presenter() {
 
                   <ol role="list" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     {ranked.map((entry) => {
-                      const { summary, position, positionTieCount, isTieStart } = entry
+                      const { summary, position, positionTieCount } = entry
                       const isTop = position === 1 && summary.count > 0
+                      const isSilver = position === 2 && summary.count > 0
+                      const isBronze = position === 3 && summary.count > 0
                       // Última(s) colocada(s): mesmo valor da pior pontuação com respostas.
                       const isInLastGroup =
                         lastPlace !== null &&
                         lastPlace.companies.includes(summary.company) &&
                         !isTop
-                      // O rótulo "Maior risco de perda" aparece uma única vez, na
-                      // primeira empresa do grupo de empatadas na última colocação.
-                      const showLastBadge = isInLastGroup && isTieStart
                       return (
                         <li key={summary.company} className={cn(isInLastGroup && 'relative')}>
                           <Card
@@ -465,12 +465,36 @@ export default function Presenter() {
                                         : 'Maior pontuação'
                                     }
                                   />
-                                ) : showLastBadge ? (
-                                  <span className="flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-900">
-                                    <Frown className="size-4" aria-hidden="true" />
-                                    Maior risco de perda
+                                ) : (
+                                  <span className="flex items-center gap-1">
+                                    {isSilver && (
+                                      <Medal
+                                        className="size-5 text-slate-400"
+                                        aria-label={
+                                          positionTieCount > 1
+                                            ? 'Empatada em 2º lugar: medalha de prata'
+                                            : 'Medalha de prata'
+                                        }
+                                      />
+                                    )}
+                                    {isBronze && (
+                                      <>
+                                        <Medal
+                                          className="size-5 text-amber-700"
+                                          aria-label={
+                                            positionTieCount > 1
+                                              ? 'Empatada em 3º lugar: medalha de bronze'
+                                              : 'Medalha de bronze'
+                                          }
+                                        />
+                                        <Frown
+                                          className="size-5 text-red-500"
+                                          aria-label="Carinha triste: risco de perda"
+                                        />
+                                      </>
+                                    )}
                                   </span>
-                                ) : null}
+                                )}
                               </div>
                               <h3 className="mt-5 text-xl font-extrabold">{summary.company}</h3>
                               <p className="mt-3">
@@ -483,9 +507,10 @@ export default function Presenter() {
                                 {summary.count}{' '}
                                 {summary.count === 1 ? 'participante' : 'participantes'}
                               </p>
-                              {isInLastGroup && !showLastBadge && (
-                                <p className="sr-only">
-                                  Empatada em {position}º lugar: maior risco de perda.
+                              {isInLastGroup && (
+                                <p className="mt-3 inline-flex w-fit items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-900">
+                                  <Frown className="size-4" aria-hidden="true" />
+                                  Maior risco de perda
                                 </p>
                               )}
                             </CardContent>
