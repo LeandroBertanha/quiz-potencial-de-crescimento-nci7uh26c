@@ -24,7 +24,6 @@ import {
 } from 'recharts'
 
 import { AutlogLogo } from '@/components/AutlogLogo'
-import { CompanyAverageBars } from '@/components/panel/CompanyAverageBars'
 import { EmptyPeriodMessage, PeriodFilter, type PeriodValue } from '@/components/panel/PeriodFilter'
 import { PresenterLogoutButton } from '@/components/PresenterLogoutButton'
 import { Button } from '@/components/ui/button'
@@ -39,7 +38,7 @@ import {
   type Company,
   type IndicatorKey,
 } from '@/lib/quiz'
-import { barChartColors, rankSummaries, rankedWithTies, summarizeResponses } from '@/lib/quiz-panel'
+import { rankSummaries, rankedWithTies, summarizeResponses } from '@/lib/quiz-panel'
 import { isInstantInRange, todayInBrasilia } from '@/lib/quiz-period'
 import { cn } from '@/lib/utils'
 import {
@@ -377,35 +376,6 @@ export default function Presenter() {
               <EmptyPeriodMessage />
             ) : (
               <>
-                <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
-                  <CardContent className="p-5 sm:p-8">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                      <div>
-                        <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
-                          Matriz de Relevância no período
-                        </p>
-                        <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
-                          Média por empresa
-                        </h2>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Barras da maior para a menor média (0 a 100)
-                      </p>
-                    </div>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      {totalResponses === 0
-                        ? 'Ainda não há respostas no período.'
-                        : `${totalResponses} avaliações no período; a barra mostra a média de pontos de cada empresa.`}
-                    </p>
-                    <div className="mt-6">
-                      <CompanyAverageBars
-                        summaries={summaries}
-                        colors={barChartColors(summaries)}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-
                 <section aria-labelledby="ranking-title">
                   <div className="mb-4 flex items-center justify-between gap-4">
                     <div>
@@ -608,7 +578,7 @@ export default function Presenter() {
                   Detalhamento das médias
                 </h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Os mesmos valores do gráfico em formato de tabela, ordenados da maior para a menor
+                  Média de cada indicador e total de cada empresa, ordenados da maior para a menor
                   média total.
                 </p>
                 <div className="mt-5 overflow-x-auto rounded-2xl border">
