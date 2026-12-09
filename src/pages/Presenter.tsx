@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { AutlogLogo } from '@/components/AutlogLogo'
+import { CompanyAverageBars } from '@/components/panel/CompanyAverageBars'
 import { EmptyPeriodMessage, PeriodFilter, type PeriodValue } from '@/components/panel/PeriodFilter'
 import { PresenterLogoutButton } from '@/components/PresenterLogoutButton'
 import { Button } from '@/components/ui/button'
@@ -467,7 +468,8 @@ export default function Presenter() {
               </h2>
               <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
                 <CardContent className="p-5 sm:p-8">
-                  <h3 className="font-display text-xl font-extrabold tracking-tight">
+                  {hasScored && <CompanyAverageBars summaries={summaries} />}
+                  <h3 className="mt-8 font-display text-xl font-extrabold tracking-tight">
                     Detalhamento
                   </h3>
                   <p className="mt-2 text-sm text-muted-foreground">
