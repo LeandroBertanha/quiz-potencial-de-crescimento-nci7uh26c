@@ -352,7 +352,7 @@ export default function Presenter() {
                         id="ranking-title"
                         className="mt-1 font-display text-2xl font-extrabold tracking-tight"
                       >
-                        Pontuação total
+                        Potencial de Crescimento
                       </h2>
                     </div>
                     <span className="rounded-full bg-secondary px-4 py-2 text-sm font-bold text-secondary-foreground">
@@ -456,70 +456,79 @@ export default function Presenter() {
                     })}
                   </ol>
                 </section>
-
-                <CompanyAverageBars summaries={summaries} totalResponses={totalResponses} />
               </>
             )}
 
-            <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
-              <CardContent className="p-5 sm:p-8">
-                <h2 className="font-display text-2xl font-extrabold tracking-tight">
-                  Detalhamento das médias
-                </h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Média de cada indicador e total de cada empresa, ordenados da maior para a menor
-                  média total.
-                </p>
-                <div className="mt-5 overflow-x-auto rounded-2xl border">
-                  <table className="w-full min-w-[46rem] border-collapse text-sm">
-                    <caption className="sr-only">
-                      Média dos cinco indicadores e total por empresa
-                    </caption>
-                    <thead className="bg-secondary/70">
-                      <tr>
-                        <th scope="col" className="px-4 py-3 text-left font-extrabold">
-                          Empresa
-                        </th>
-                        {INDICATORS.map((indicator) => (
-                          <th
-                            key={indicator.key}
-                            scope="col"
-                            className="px-3 py-3 text-center font-extrabold"
-                          >
-                            {indicator.shortLabel}
-                          </th>
-                        ))}
-                        <th scope="col" className="px-4 py-3 text-center font-extrabold">
-                          Total
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {rankSummaries(summaries).map((summary) => (
-                        <tr
-                          key={summary.company}
-                          className={cn(
-                            lastPlace?.companies.includes(summary.company) && 'bg-red-50',
-                          )}
-                        >
-                          <th scope="row" className="px-4 py-3 text-left font-extrabold">
-                            {summary.company}
+            <section aria-labelledby="potencial-empresa-title" className="space-y-6">
+              <h2
+                id="potencial-empresa-title"
+                className="font-display text-2xl font-extrabold tracking-tight"
+              >
+                Potencial por Empresa
+              </h2>
+              {hasScored && (
+                <CompanyAverageBars summaries={summaries} totalResponses={totalResponses} />
+              )}
+              <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
+                <CardContent className="p-5 sm:p-8">
+                  <h3 className="font-display text-xl font-extrabold tracking-tight">
+                    Detalhamento das médias
+                  </h3>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Média de cada indicador e total de cada empresa, ordenados da maior para a menor
+                    média total.
+                  </p>
+                  <div className="mt-5 overflow-x-auto rounded-2xl border">
+                    <table className="w-full min-w-[46rem] border-collapse text-sm">
+                      <caption className="sr-only">
+                        Média dos cinco indicadores e total por empresa
+                      </caption>
+                      <thead className="bg-secondary/70">
+                        <tr>
+                          <th scope="col" className="px-4 py-3 text-left font-extrabold">
+                            Empresa
                           </th>
                           {INDICATORS.map((indicator) => (
-                            <td key={indicator.key} className="px-3 py-3 text-center">
-                              {formatScore(summary.averages[indicator.key])}
-                            </td>
+                            <th
+                              key={indicator.key}
+                              scope="col"
+                              className="px-3 py-3 text-center font-extrabold"
+                            >
+                              {indicator.shortLabel}
+                            </th>
                           ))}
-                          <td className="px-4 py-3 text-center font-extrabold text-primary">
-                            {formatScore(summary.totalAverage)}
-                          </td>
+                          <th scope="col" className="px-4 py-3 text-center font-extrabold">
+                            Total
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
+                      </thead>
+                      <tbody className="divide-y">
+                        {rankSummaries(summaries).map((summary) => (
+                          <tr
+                            key={summary.company}
+                            className={cn(
+                              lastPlace?.companies.includes(summary.company) && 'bg-red-50',
+                            )}
+                          >
+                            <th scope="row" className="px-4 py-3 text-left font-extrabold">
+                              {summary.company}
+                            </th>
+                            {INDICATORS.map((indicator) => (
+                              <td key={indicator.key} className="px-3 py-3 text-center">
+                                {formatScore(summary.averages[indicator.key])}
+                              </td>
+                            ))}
+                            <td className="px-4 py-3 text-center font-extrabold text-primary">
+                              {formatScore(summary.totalAverage)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
           </div>
         )}
         <p role="status" className="sr-only">
