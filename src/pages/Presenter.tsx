@@ -4,6 +4,7 @@ import {
   Check,
   Clipboard,
   ExternalLink,
+  Frown,
   Loader2,
   RefreshCw,
   Trophy,
@@ -22,6 +23,8 @@ import {
 } from 'recharts'
 
 import { AutlogLogo } from '@/components/AutlogLogo'
+import { CompanyAverageBars } from '@/components/panel/CompanyAverageBars'
+import { EmptyPeriodMessage, PeriodFilter, type PeriodValue } from '@/components/panel/PeriodFilter'
 import { PresenterLogoutButton } from '@/components/PresenterLogoutButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -35,19 +38,14 @@ import {
   type Company,
   type IndicatorKey,
 } from '@/lib/quiz'
+import { barChartColors, rankSummaries, rankedWithTies, summarizeResponses } from '@/lib/quiz-panel'
+import { isInstantInRange, todayInBrasilia } from '@/lib/quiz-period'
 import { cn } from '@/lib/utils'
 import {
   listQuizResponses,
   QUIZ_RESPONSES_COLLECTION,
   type QuizResponse,
 } from '@/services/quiz-responses'
-
-interface CompanySummary {
-  company: Company
-  count: number
-  averages: Record<IndicatorKey, number>
-  totalAverage: number
-}
 
 const COMPANY_COLORS: Record<Company, string> = {
   Mundial: 'hsl(var(--chart-1))',
@@ -56,49 +54,69 @@ const COMPANY_COLORS: Record<Company, string> = {
   Autlog: 'hsl(var(--chart-4))',
 }
 
-function summarizeResponses(responses: QuizResponse[]): CompanySummary[] {
-  return COMPANIES.map((company) => {
-    const companyResponses = responses.filter((response) => response.company === company)
-    const count = companyResponses.length
-    const averages = Object.fromEntries(
-      INDICATORS.map((indicator) => [
-        indicator.key,
-        count === 0
-          ? 0
-          : companyResponses.reduce(
-              (sum, response) => sum + Number(response[indicator.key] ?? 0),
-              0,
-            ) / count,
-      ]),
-    ) as Record<IndicatorKey, number>
-
-    return {
-      company,
-      count,
-      averages,
-      totalAverage:
-        count === 0
-          ? 0
-          : companyResponses.reduce((sum, response) => sum + Number(response.total ?? 0), 0) /
-            count,
-    }
-  })
-}
-
 function PresenterSkeleton() {
   return (
     <div className="space-y-6" aria-label="Carregando resultados">
       <div className="grid gap-5 md:grid-cols-3">
         <Skeleton className="h-52 rounded-3xl md:col-span-2" />
         <Skeleton className="h-52 rounded-3xl" />
+        <Skeleton className="h-40 rounded-3xl md:col-span-2" />
       </div>
       <Skeleton className="h-80 rounded-3xl" />
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {COMPANIES.map((company) => (
           <Skeleton key={company} className="h-40 rounded-3xl" />
         ))}
       </div>
     </div>
+  )
+}
+
+function RelevanceMatrixCard({ summaries }: { summaries: ReturnType<typeof summarizeResponses> }) {
+  const ranked = rankSummaries(summaries)
+  const leaders = ranked.filter(
+    (summary) =>
+      summary.count > 0 && Math.abs(summary.totalAverage - ranked[0].totalAverage) < 0.05,
+  )
+  const hasLeader = leaders.length > 0
+
+  return (
+    <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
+      <CardContent className="flex h-full flex-col justify-center p-6 sm:p-8">
+        <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Trophy aria-hidden="true" />
+        </span>
+        <p className="mt-5 text-sm font-extrabold uppercase tracking-[0.15em] text-primary">
+          Matriz de Relevância
+        </p>
+        {hasLeader ? (
+          <>
+            <h2 className="mt-2 font-display text-3xl font-extrabold text-foreground">
+              {leaders.map((summary) => summary.company).join(' e ')}
+            </h2>
+            {leaders.length > 1 && (
+              <p className="mt-1 text-sm font-bold uppercase tracking-[0.12em] text-amber-700">
+                Empate na liderança
+              </p>
+            )}
+            <p className="mt-2 text-muted-foreground">
+              Empresa com a maior pontuação total no período.
+            </p>
+            <p className="mt-5 text-4xl font-extrabold text-primary">
+              {formatScore(leaders[0].totalAverage)}{' '}
+              <span className="text-base font-semibold">/ 100</span>
+            </p>
+          </>
+        ) : (
+          <>
+            <h2 className="mt-2 text-xl font-extrabold">Aguardando respostas</h2>
+            <p className="mt-2 text-muted-foreground">
+              O destaque aparecerá após a primeira avaliação no período.
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -108,6 +126,10 @@ export default function Presenter() {
   const [error, setError] = useState('')
   const [qrCode, setQrCode] = useState('')
   const [copied, setCopied] = useState(false)
+  const [period, setPeriod] = useState<PeriodValue>(() => {
+    const today = todayInBrasilia()
+    return { from: today, to: today }
+  })
   const quizUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/`
 
   const applyRealtimeEvent = useCallback((action: string, record: QuizResponse) => {
@@ -139,7 +161,7 @@ export default function Presenter() {
   }, [])
 
   useEffect(() => {
-    document.title = 'Painel ao vivo | Potencial de Crescimento'
+    document.title = 'Painel ao vivo | Quiz Matriz de Relevância'
     void loadResponses()
   }, [loadResponses])
 
@@ -164,22 +186,36 @@ export default function Presenter() {
 
   useRealtime<QuizResponse>(QUIZ_RESPONSES_COLLECTION, handleRealtimeEvent)
 
-  const summaries = useMemo(() => summarizeResponses(responses), [responses])
-  const ranked = useMemo(
-    () => [...summaries].sort((a, b) => b.totalAverage - a.totalAverage || b.count - a.count),
-    [summaries],
+  const periodResponses = useMemo(
+    () =>
+      responses.filter((response) => isInstantInRange(response.created, period.from, period.to)),
+    [responses, period],
   )
-  const scoredCompanies = summaries.filter((summary) => summary.count > 0)
-  const needsImprovement =
-    scoredCompanies.length === 0
-      ? null
-      : scoredCompanies.reduce((lowest, company) =>
-          company.totalAverage < lowest.totalAverage ? company : lowest,
-        )
-  const totalResponses = responses.length
+
+  const summaries = useMemo(() => summarizeResponses(periodResponses), [periodResponses])
+  const ranked = useMemo(() => rankedWithTies(summaries), [summaries])
+  const hasScored = summaries.some((summary) => summary.count > 0)
+
+  const topRank = ranked[0]?.summary
+  const bottomRank = ranked[ranked.length - 1]?.summary
+  const lastPlace = useMemo(() => {
+    const scored = ranked.filter((entry) => entry.summary.count > 0)
+    if (scored.length === 0) return null
+    const last = scored[scored.length - 1]
+    // Últimas empatadas: todas com a mesma pontuação da última colocação.
+    return {
+      companies: scored
+        .filter((entry) => Math.abs(entry.summary.totalAverage - last.summary.totalAverage) < 0.05)
+        .map((entry) => entry.summary.company),
+      score: last.summary.totalAverage,
+    }
+  }, [ranked])
+
+  const tieCountOfTop = ranked[0]?.positionTieCount ?? 1
+  const totalResponses = periodResponses.length
   // Um participante avalia as quatro empresas: contamos pessoas distintas pelo nome.
   const totalParticipants = new Set(
-    responses.map((response) =>
+    periodResponses.map((response) =>
       (response.participant_name ?? response.id).trim().toLocaleLowerCase('pt-BR'),
     ),
   ).size
@@ -219,8 +255,8 @@ export default function Presenter() {
               Resultados ao vivo
             </h1>
             <p className="mt-3 max-w-2xl text-white/85">
-              Médias das avaliações de Mundial, Zenatur, PierServ e Autlog nos cinco indicadores de
-              crescimento.
+              Médias das avaliações de Mundial, Zenatur, PierServ e Autlog nos cinco indicadores da
+              matriz de relevância.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/10 px-5 py-3 backdrop-blur">
@@ -264,6 +300,19 @@ export default function Presenter() {
           </Card>
         ) : (
           <div className="space-y-6">
+            <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
+              <CardContent className="p-5 sm:p-6">
+                <PeriodFilter value={period} onChange={setPeriod} />
+                <p className="mt-3 text-sm text-muted-foreground">
+                  O período aplica-se à Matriz de Relevância, ao ranking e ao gráfico de médias.
+                </p>
+                {!hasScored && (
+                  <p role="status" className="mt-2 text-sm font-semibold text-amber-700">
+                    Nenhum quiz concluído no período selecionado
+                  </p>
+                )}
+              </CardContent>
+            </Card>
             <div className="grid gap-5 lg:grid-cols-[1fr_21rem]">
               <Card className="overflow-hidden rounded-3xl border-border/80 bg-card shadow-subtle">
                 <CardContent className="grid h-full gap-6 p-6 sm:grid-cols-[1fr_auto] sm:p-8">
@@ -320,189 +369,205 @@ export default function Presenter() {
                 </CardContent>
               </Card>
 
-              <Card
-                className={cn(
-                  'rounded-3xl border-border/80 bg-card shadow-subtle',
-                  needsImprovement && 'border-amber-400/70 bg-amber-50',
-                )}
-              >
-                <CardContent className="flex h-full flex-col justify-center p-6 sm:p-8">
-                  <span className="grid size-11 place-items-center rounded-xl bg-amber-100 text-amber-800">
-                    <AlertCircle aria-hidden="true" />
-                  </span>
-                  <p className="mt-5 text-sm font-extrabold uppercase tracking-[0.15em] text-amber-800">
-                    Maior oportunidade
-                  </p>
-                  {needsImprovement ? (
-                    <>
-                      <h2 className="mt-2 font-display text-3xl font-extrabold text-foreground">
-                        {needsImprovement.company}
-                      </h2>
-                      <p className="mt-2 text-muted-foreground">
-                        É a empresa que mais precisa melhorar neste momento.
-                      </p>
-                      <p className="mt-5 text-4xl font-extrabold text-amber-800">
-                        {formatScore(needsImprovement.totalAverage)}{' '}
-                        <span className="text-base font-semibold">/ 100</span>
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <h2 className="mt-2 text-xl font-extrabold">Aguardando respostas</h2>
-                      <p className="mt-2 text-muted-foreground">
-                        O destaque aparecerá após a primeira avaliação.
-                      </p>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
+              <RelevanceMatrixCard summaries={summaries} />
             </div>
 
-            <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
-              <CardContent className="p-5 sm:p-8">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
-                      Comparativo por indicador
+            {!hasScored ? (
+              <EmptyPeriodMessage />
+            ) : (
+              <>
+                <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
+                  <CardContent className="p-5 sm:p-8">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
+                          Matriz de Relevância no período
+                        </p>
+                        <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
+                          Média por empresa
+                        </h2>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Barras da maior para a menor média (0 a 100)
+                      </p>
+                    </div>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {totalResponses === 0
+                        ? 'Ainda não há respostas no período.'
+                        : `${totalResponses} avaliações no período; a barra mostra a média de pontos de cada empresa.`}
                     </p>
-                    <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
-                      Médias das empresas
-                    </h2>
-                  </div>
-                  <p className="text-sm text-muted-foreground">Escala de 0 a 20 pontos</p>
-                </div>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {totalResponses === 0
-                    ? 'Ainda não há respostas. As linhas serão exibidas assim que uma avaliação chegar.'
-                    : `${totalResponses} avaliações recebidas; as linhas mostram a média em cada indicador.`}
-                </p>
-                <div
-                  className="mt-6 h-[26rem] w-full"
-                  role="img"
-                  aria-label="Gráfico de linha com a média de cada indicador por empresa"
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={chartData}
-                      margin={{ top: 16, right: 8, left: -12, bottom: 56 }}
-                    >
-                      <CartesianGrid
-                        stroke="hsl(var(--border))"
-                        strokeDasharray="4 4"
-                        vertical={false}
+                    <div className="mt-6">
+                      <CompanyAverageBars
+                        summaries={summaries}
+                        colors={barChartColors(summaries)}
                       />
-                      <XAxis
-                        dataKey="indicator"
-                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                        interval={0}
-                        angle={-18}
-                        textAnchor="end"
-                      />
-                      <YAxis
-                        domain={[0, 20]}
-                        ticks={[0, 5, 10, 15, 20]}
-                        tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
-                        contentStyle={{ borderRadius: '12px', borderColor: 'hsl(var(--border))' }}
-                        formatter={(value) => [`${formatScore(Number(value))} / 20`, 'Média']}
-                      />
-                      <Legend
-                        verticalAlign="top"
-                        align="right"
-                        wrapperStyle={{ paddingBottom: 20 }}
-                      />
-                      {COMPANIES.map((company) => (
-                        <Line
-                          key={company}
-                          type="monotone"
-                          dataKey={company}
-                          stroke={COMPANY_COLORS[company]}
-                          strokeWidth={2.5}
-                          dot={{ r: 3, strokeWidth: 2 }}
-                          activeDot={{ r: 5 }}
-                        />
-                      ))}
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </CardContent>
-            </Card>
+                    </div>
+                  </CardContent>
+                </Card>
 
-            <section aria-labelledby="ranking-title">
-              <div className="mb-4 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
-                    Ranking ao vivo
-                  </p>
-                  <h2
-                    id="ranking-title"
-                    className="mt-1 font-display text-2xl font-extrabold tracking-tight"
-                  >
-                    Pontuação total
-                  </h2>
-                </div>
-                <span className="rounded-full bg-secondary px-4 py-2 text-sm font-bold text-secondary-foreground">
-                  {totalResponses} {totalResponses === 1 ? 'resposta' : 'respostas'}
-                </span>
-              </div>
-
-              <ol role="list" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {ranked.map((summary, index) => {
-                  const isLowest = needsImprovement?.company === summary.company
-                  return (
-                    <li key={summary.company}>
-                      <Card
-                        className={cn(
-                          'h-full rounded-3xl border-border/80 bg-card shadow-subtle',
-                          isLowest && 'border-amber-400 bg-amber-50',
-                        )}
+                <section aria-labelledby="ranking-title">
+                  <div className="mb-4 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
+                        Ranking ao vivo
+                      </p>
+                      <h2
+                        id="ranking-title"
+                        className="mt-1 font-display text-2xl font-extrabold tracking-tight"
                       >
-                        <CardContent className="p-6">
-                          <div className="flex items-center justify-between">
-                            <span
-                              className={cn(
-                                'grid size-9 place-items-center rounded-xl bg-secondary font-extrabold text-primary',
-                                index === 0 &&
-                                  summary.count > 0 &&
-                                  'bg-primary text-primary-foreground',
-                              )}
-                            >
-                              {index + 1}º
-                            </span>
-                            {index === 0 && summary.count > 0 ? (
-                              <Trophy
-                                className="size-5 text-amber-600"
-                                aria-label="Maior pontuação"
-                              />
-                            ) : isLowest ? (
-                              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">
-                                Precisa melhorar
-                              </span>
-                            ) : null}
-                          </div>
-                          <h3 className="mt-5 text-xl font-extrabold">{summary.company}</h3>
-                          <p className="mt-3">
-                            <strong className="font-display text-4xl text-primary">
-                              {formatScore(summary.totalAverage)}
-                            </strong>
-                            <span className="text-muted-foreground"> / 100</span>
-                          </p>
-                          <p className="mt-3 text-sm font-semibold text-muted-foreground">
-                            {summary.count} {summary.count === 1 ? 'participante' : 'participantes'}
-                          </p>
-                        </CardContent>
-                      </Card>
-                    </li>
-                  )
-                })}
-              </ol>
-            </section>
+                        Pontuação total
+                      </h2>
+                    </div>
+                    <span className="rounded-full bg-secondary px-4 py-2 text-sm font-bold text-secondary-foreground">
+                      {totalResponses} {totalResponses === 1 ? 'resposta' : 'respostas'}
+                    </span>
+                  </div>
+
+                  <ol role="list" className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    {ranked.map((entry) => {
+                      const { summary, position, positionTieCount } = entry
+                      const isTop = position === 1 && summary.count > 0
+                      // Última(s) colocada(s): mesmo valor da pior pontuação com respostas.
+                      const showLastBadge =
+                        lastPlace !== null &&
+                        lastPlace.companies.includes(summary.company) &&
+                        !isTop
+                      return (
+                        <li key={summary.company}>
+                          <Card
+                            className={cn(
+                              'h-full rounded-3xl border-border/80 bg-card shadow-subtle',
+                              showLastBadge && 'border-red-300 bg-red-50',
+                            )}
+                          >
+                            <CardContent className="p-6">
+                              <div className="flex items-center justify-between">
+                                <span
+                                  className={cn(
+                                    'grid size-9 place-items-center rounded-xl bg-secondary font-extrabold text-primary',
+                                    isTop && 'bg-primary text-primary-foreground',
+                                  )}
+                                >
+                                  {position}º
+                                  {positionTieCount > 1 && (
+                                    <span className="sr-only"> (empatada)</span>
+                                  )}
+                                </span>
+                                {isTop ? (
+                                  <Trophy
+                                    className="size-5 text-amber-600"
+                                    aria-label={
+                                      positionTieCount > 1
+                                        ? 'Liderança empatada'
+                                        : 'Maior pontuação'
+                                    }
+                                  />
+                                ) : showLastBadge ? (
+                                  <span className="flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-900">
+                                    <Frown className="size-4" aria-hidden="true" />
+                                    Maior risco de perda
+                                  </span>
+                                ) : null}
+                              </div>
+                              <h3 className="mt-5 text-xl font-extrabold">{summary.company}</h3>
+                              <p className="mt-3">
+                                <strong className="font-display text-4xl text-primary">
+                                  {formatScore(summary.totalAverage)}
+                                </strong>
+                                <span className="text-muted-foreground"> / 100</span>
+                              </p>
+                              <p className="mt-3 text-sm font-semibold text-muted-foreground">
+                                {summary.count}{' '}
+                                {summary.count === 1 ? 'participante' : 'participantes'}
+                              </p>
+                            </CardContent>
+                          </Card>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </section>
+
+                <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
+                  <CardContent className="p-5 sm:p-8">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
+                          Comparativo por indicador
+                        </p>
+                        <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
+                          Médias das empresas
+                        </h2>
+                      </div>
+                      <p className="text-sm text-muted-foreground">Escala de 0 a 20 pontos</p>
+                    </div>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {totalResponses === 0
+                        ? 'Ainda não há respostas. As linhas serão exibidas assim que uma avaliação chegar.'
+                        : `${totalResponses} avaliações recebidas; as linhas mostram a média em cada indicador.`}
+                    </p>
+                    <div
+                      className="mt-6 h-[26rem] w-full"
+                      role="img"
+                      aria-label="Gráfico de linha com a média de cada indicador por empresa"
+                    >
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                          data={chartData}
+                          margin={{ top: 16, right: 8, left: -12, bottom: 56 }}
+                        >
+                          <CartesianGrid
+                            stroke="hsl(var(--border))"
+                            strokeDasharray="4 4"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="indicator"
+                            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                            axisLine={false}
+                            tickLine={false}
+                            interval={0}
+                            angle={-18}
+                            textAnchor="end"
+                          />
+                          <YAxis
+                            domain={[0, 20]}
+                            ticks={[0, 5, 10, 15, 20]}
+                            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                            axisLine={false}
+                            tickLine={false}
+                          />
+                          <Tooltip
+                            cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
+                            contentStyle={{
+                              borderRadius: '12px',
+                              borderColor: 'hsl(var(--border))',
+                            }}
+                            formatter={(value) => [`${formatScore(Number(value))} / 20`, 'Média']}
+                          />
+                          <Legend
+                            verticalAlign="top"
+                            align="right"
+                            wrapperStyle={{ paddingBottom: 20 }}
+                          />
+                          {COMPANIES.map((company) => (
+                            <Line
+                              key={company}
+                              type="monotone"
+                              dataKey={company}
+                              stroke={COMPANY_COLORS[company]}
+                              strokeWidth={2.5}
+                              dot={{ r: 3, strokeWidth: 2 }}
+                              activeDot={{ r: 5 }}
+                            />
+                          ))}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            )}
 
             <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
               <CardContent className="p-5 sm:p-8">
@@ -541,7 +606,7 @@ export default function Presenter() {
                         <tr
                           key={summary.company}
                           className={cn(
-                            needsImprovement?.company === summary.company && 'bg-amber-50',
+                            lastPlace?.companies.includes(summary.company) && 'bg-red-50',
                           )}
                         >
                           <th scope="row" className="px-4 py-3 text-left font-extrabold">
@@ -565,8 +630,10 @@ export default function Presenter() {
           </div>
         )}
         <p role="status" className="sr-only">
-          {copied ? 'Link do quiz copiado.' : ''}
+          {copied ? 'Link do quiz copiado.' : ''}{' '}
+          {!isLoading && !error && !hasScored ? 'Nenhum quiz concluído no período selecionado' : ''}
         </p>
+        <p role="status" className="sr-only"></p>
       </div>
     </div>
   )

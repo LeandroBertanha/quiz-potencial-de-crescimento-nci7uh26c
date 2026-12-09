@@ -42,7 +42,10 @@ export function FinalConfirmation({
         </div>
 
         <CardContent className="p-6 sm:p-9">
-          <h2 className="font-display text-xl font-extrabold">Pontuação por empresa</h2>
+          <h2 className="font-display text-xl font-extrabold">Resultado prévio</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {participantName}, esta é a sua pontuação em cada empresa:
+          </p>
           <ul role="list" className="mt-4 divide-y rounded-2xl border bg-background px-5">
             {COMPANIES.map((company) => {
               const scores = results[company]

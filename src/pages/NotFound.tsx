@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 
 export default function NotFound() {
   useEffect(() => {
-    document.title = 'Página não encontrada | Potencial de Crescimento'
+    document.title = 'Página não encontrada | Quiz Matriz de Relevância'
   }, [])
 
   return (

@@ -73,7 +73,7 @@ export default function Index() {
   })
 
   useEffect(() => {
-    document.title = 'Responder | Potencial de Crescimento'
+    document.title = 'Responder | Quiz Matriz de Relevância'
   }, [])
 
   useEffect(() => {
@@ -160,7 +160,7 @@ export default function Index() {
                   Quiz interativo
                 </div>
                 <h1 className="font-display text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-                  Potencial de Crescimento
+                  Quiz Matriz de Relevância
                 </h1>
                 <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/90">
                   Sua percepção ajuda a identificar oportunidades e construir o próximo passo de

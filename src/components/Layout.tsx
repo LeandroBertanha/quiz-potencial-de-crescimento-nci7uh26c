@@ -59,7 +59,7 @@ export default function Layout() {
 
       <footer className="border-t bg-card">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>Autlog · Potencial de Crescimento</p>
+          <p>Autlog · Quiz Matriz de Relevância</p>
           <p>Da estratégia à entrega.</p>
         </div>
       </footer>
