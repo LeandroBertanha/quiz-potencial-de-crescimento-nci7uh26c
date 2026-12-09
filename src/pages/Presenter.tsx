@@ -12,32 +12,15 @@ import {
   Users,
 } from 'lucide-react'
 import QRCode from 'qrcode'
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-
 import { AutlogLogo } from '@/components/AutlogLogo'
+import { CompanyAverageBars } from '@/components/panel/CompanyAverageBars'
 import { EmptyPeriodMessage, PeriodFilter, type PeriodValue } from '@/components/panel/PeriodFilter'
 import { PresenterLogoutButton } from '@/components/PresenterLogoutButton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRealtime } from '@/hooks/use-realtime'
-import {
-  COMPANIES,
-  formatScore,
-  INDICATORS,
-  isCompany,
-  type Company,
-  type IndicatorKey,
-} from '@/lib/quiz'
+import { COMPANIES, formatScore, INDICATORS, isCompany, type IndicatorKey } from '@/lib/quiz'
 import { rankSummaries, rankedWithTies, summarizeResponses } from '@/lib/quiz-panel'
 import { isInstantInRange, todayInBrasilia } from '@/lib/quiz-period'
 import { cn } from '@/lib/utils'
@@ -46,13 +29,6 @@ import {
   QUIZ_RESPONSES_COLLECTION,
   type QuizResponse,
 } from '@/services/quiz-responses'
-
-const COMPANY_COLORS: Record<Company, string> = {
-  Mundial: 'hsl(var(--chart-1))',
-  Zenatur: 'hsl(var(--chart-2))',
-  PierServ: 'hsl(var(--chart-3))',
-  Autlog: 'hsl(var(--chart-4))',
-}
 
 function PresenterSkeleton() {
   return (
@@ -220,16 +196,6 @@ export default function Presenter() {
     ),
   ).size
 
-  const chartData = INDICATORS.map((indicator) => ({
-    indicator: indicator.shortLabel,
-    ...Object.fromEntries(
-      summaries.map((summary) => [
-        summary.company,
-        Number(summary.averages[indicator.key].toFixed(1)),
-      ]),
-    ),
-  }))
-
   async function copyQuizLink() {
     try {
       await navigator.clipboard.writeText(quizUrl)
@@ -304,7 +270,7 @@ export default function Presenter() {
               <CardContent className="p-5 sm:p-6">
                 <PeriodFilter value={period} onChange={setPeriod} />
                 <p className="mt-3 text-sm text-muted-foreground">
-                  O período aplica-se à Matriz de Relevância, ao ranking e ao gráfico de médias.
+                  O período aplica-se à Matriz de Relevância, ao ranking e aos gráficos de médias.
                 </p>
                 {!hasScored && (
                   <p role="status" className="mt-2 text-sm font-semibold text-amber-700">
@@ -491,84 +457,7 @@ export default function Presenter() {
                   </ol>
                 </section>
 
-                <Card className="rounded-3xl border-border/80 bg-card shadow-subtle">
-                  <CardContent className="p-5 sm:p-8">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                      <div>
-                        <p className="text-sm font-extrabold uppercase tracking-[0.16em] text-primary">
-                          Comparativo por indicador
-                        </p>
-                        <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight">
-                          Médias das empresas
-                        </h2>
-                      </div>
-                      <p className="text-sm text-muted-foreground">Escala de 0 a 20 pontos</p>
-                    </div>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      {totalResponses === 0
-                        ? 'Ainda não há respostas. As linhas serão exibidas assim que uma avaliação chegar.'
-                        : `${totalResponses} avaliações recebidas; as linhas mostram a média em cada indicador.`}
-                    </p>
-                    <div
-                      className="mt-6 h-[26rem] w-full"
-                      role="img"
-                      aria-label="Gráfico de linha com a média de cada indicador por empresa"
-                    >
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart
-                          data={chartData}
-                          margin={{ top: 16, right: 8, left: -12, bottom: 56 }}
-                        >
-                          <CartesianGrid
-                            stroke="hsl(var(--border))"
-                            strokeDasharray="4 4"
-                            vertical={false}
-                          />
-                          <XAxis
-                            dataKey="indicator"
-                            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-                            axisLine={false}
-                            tickLine={false}
-                            interval={0}
-                            angle={-18}
-                            textAnchor="end"
-                          />
-                          <YAxis
-                            domain={[0, 20]}
-                            ticks={[0, 5, 10, 15, 20]}
-                            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <Tooltip
-                            cursor={{ stroke: 'hsl(var(--border))', strokeWidth: 1 }}
-                            contentStyle={{
-                              borderRadius: '12px',
-                              borderColor: 'hsl(var(--border))',
-                            }}
-                            formatter={(value) => [`${formatScore(Number(value))} / 20`, 'Média']}
-                          />
-                          <Legend
-                            verticalAlign="top"
-                            align="right"
-                            wrapperStyle={{ paddingBottom: 20 }}
-                          />
-                          {COMPANIES.map((company) => (
-                            <Line
-                              key={company}
-                              type="monotone"
-                              dataKey={company}
-                              stroke={COMPANY_COLORS[company]}
-                              strokeWidth={2.5}
-                              dot={{ r: 3, strokeWidth: 2 }}
-                              activeDot={{ r: 5 }}
-                            />
-                          ))}
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </CardContent>
-                </Card>
+                <CompanyAverageBars summaries={summaries} totalResponses={totalResponses} />
               </>
             )}
 
