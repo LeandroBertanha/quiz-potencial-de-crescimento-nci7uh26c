@@ -2,8 +2,9 @@ import { formatScore, type Company } from '@/lib/quiz'
 import { barChartColors, rankSummaries, type CompanySummary } from '@/lib/quiz-panel'
 
 /**
- * Gráfico de barras com a média total de cada empresa no período selecionado.
- * Barras da maior para a menor média, valor junto de cada barra (escala 0 a 100)
+ * Gráfico de barras com a pontuação real de cada empresa no período selecionado
+ * (mesmo valor `totalAverage` do ranking e do Detalhamento).
+ * Barras da maior para a menor pontuação, valor junto de cada barra (escala 0 a 100)
  * e cores por colocação (verde, amarelo, laranja, vermelho; empatadas iguais).
  */
 export function CompanyAverageBars({ summaries }: { summaries: CompanySummary[] }) {
@@ -12,7 +13,7 @@ export function CompanyAverageBars({ summaries }: { summaries: CompanySummary[] 
 
   return (
     <div>
-      <p className="text-sm text-muted-foreground">Média total por empresa, de 0 a 100.</p>
+      <p className="text-sm text-muted-foreground">Pontuação real por empresa, de 0 a 100.</p>
       <ol role="list" className="mt-5 space-y-4">
         {ordered.map((summary) => {
           const width = Math.min(Math.max(summary.totalAverage, 0), 100)
@@ -25,7 +26,7 @@ export function CompanyAverageBars({ summaries }: { summaries: CompanySummary[] 
               <div
                 className="relative h-10 overflow-hidden rounded-xl bg-secondary"
                 role="img"
-                aria-label={`${summary.company}: média ${formatScore(summary.totalAverage)} de 100`}
+                aria-label={`${summary.company}: pontuação ${formatScore(summary.totalAverage)} de 100`}
               >
                 <div
                   className="flex h-full items-center justify-end rounded-xl px-3 transition-[width] duration-500 motion-reduce:transition-none"
