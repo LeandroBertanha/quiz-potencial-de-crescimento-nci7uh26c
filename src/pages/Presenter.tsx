@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { AutlogLogo } from '@/components/AutlogLogo'
+import { ClearPeriodButton } from '@/components/panel/ClearPeriodButton'
 import { CompanyAverageBars } from '@/components/panel/CompanyAverageBars'
 import { ParticipantsCountCard } from '@/components/panel/ParticipantsCountCard'
 import { EmptyPeriodMessage, PeriodFilter, type PeriodValue } from '@/components/panel/PeriodFilter'
@@ -274,6 +275,9 @@ export default function Presenter() {
                 <p className="mt-3 text-sm text-muted-foreground">
                   O período aplica-se à Matriz de Relevância, ao ranking e às médias.
                 </p>
+                <div className="mt-4 flex justify-start sm:justify-end">
+                  <ClearPeriodButton period={period} onCleared={() => void loadResponses(true)} />
+                </div>
                 {!hasScored && (
                   <p role="status" className="mt-2 text-sm font-semibold text-amber-700">
                     Nenhuma avaliação concluída no período selecionado

@@ -32,4 +32,13 @@ export async function listQuizResponses(): Promise<QuizResponse[]> {
   return pb.collection<QuizResponse>(COLLECTION_NAME).getFullList({ sort: 'created' })
 }
 
+/** Apaga no servidor (admin logado) as respostas cujo instante cai no período (dias de Brasília). */
+export async function clearQuizResponsesInPeriod(from: string, to: string): Promise<number> {
+  const result = await pb.send<{ deleted: number }>('/backend/v1/quiz-responses/clear-period', {
+    method: 'POST',
+    body: { from, to },
+  })
+  return result.deleted
+}
+
 export { COLLECTION_NAME as QUIZ_RESPONSES_COLLECTION }
