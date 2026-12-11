@@ -478,7 +478,8 @@ export default function Presenter() {
                     Detalhamento
                   </h3>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Média total de cada empresa no período selecionado, da maior para a menor média.
+                    Pontuação real de cada empresa no período selecionado, da maior para a menor
+                    pontuação. É o mesmo valor do ranking Potencial de Crescimento.
                   </p>
                   <ol role="list" className="mt-5 divide-y rounded-2xl border">
                     {rankSummaries(summaries).map((summary) => (
